@@ -166,8 +166,15 @@ Q[10] = dict(
      "A plugin packages skills, connectors, commands and agents, and I install it from a source I trust, list what it can touch and connect each connector myself. For a scheduled task I choose where it runs: cloud when it should run with my computer off, desktop when it needs my local files. I write success criteria, start read-only, define which actions need approval, send the result where someone reads it and write a failure check.",
      ["Lists components and connects each connector", "Installs from trusted sources", "Chooses cloud or desktop for the job", "Starts read-only with a failure check"]),
  dg=[
-  dict(kind='tree', title='Where should it run?', root='A recurring job',
-       kids=[dict(h='Cloud task', s='Runs with your computer off'), dict(h='Desktop task', s='Needs your local files'), dict(h='/loop', s='Repeats inside a CLI session')]),
+  dict(kind='decide', title='Where should it run? Answer yes or no', start='files',
+       nodes=[dict(id='files', q='Does the job need files on your own computer?', yes='desktop', no='loop'),
+              dict(id='loop', q='Should it only repeat inside a Claude Code session you have open?', yes='cli', no='cloud')],
+       ends=[dict(id='desktop', h='Desktop task', s='Runs on your machine with your local files. Cloud tasks cannot see them.'),
+             dict(id='cli', h='/loop', s='Repeats inside a CLI session, and stops when that session does.'),
+             dict(id='cloud', h='Cloud task', s='Runs even when your computer is off.')],
+       cases=[dict(t='You want a report every Monday, even when your laptop is closed.', to='cloud'),
+              dict(t='A job needs your local files every morning.', to='desktop'),
+              dict(t='While you work in a Claude Code session, you want the same check repeated every few minutes.', to='cli')]),
   dict(kind='flow', title='Before it runs unattended', steps=[dict(h='Success criteria', s='What done looks like.'), dict(h='Read-only first', s='No writes yet.'), dict(h='Approvals', s='Which actions ask.'), dict(h='Failure check', s='Who reads it, what a miss means.')]),
  ])
 
@@ -208,6 +215,6 @@ Q[11] = dict(
      "I chain small steps: a trigger, a classify step on the cheapest tier, a draft step on a stronger tier, a human check, an act step and a log. I ask for a fixed format and validate it, retry once and then route to a person. Approval sits before every send or write, and each run writes one log row with time, model, input, output and approver.",
      ["Chains small steps and splits by difficulty", "Validates, retries once, then routes to a human", "Puts approval before send or write", "Logs time, model, input, output, approver"]),
  dg=[
-  dict(kind='flow', title='One workflow, six steps', steps=[dict(h='Trigger', s='A form arrives.'), dict(h='Classify', s='Cheapest tier.'), dict(h='Draft', s='Stronger tier.'), dict(h='Human check', s='A person approves.'), dict(h='Act', s='Send or save.'), dict(h='Log', s='One row per run.')]),
+  dict(kind='seq', title='One workflow: put the six steps in order', done='A person approves before anything is sent or saved, and every run writes one log row.', steps=[dict(h='Trigger', s='A form arrives.'), dict(h='Classify', s='Cheapest tier.'), dict(h='Draft', s='Stronger tier.'), dict(h='Human check', s='A person approves.'), dict(h='Act', s='Send or save.'), dict(h='Log', s='One row per run.')]),
   dict(kind='flow', title='When the output is bad', steps=[dict(h='Fixed format', s='Named fields.'), dict(h='Validate', s='Before the next step.'), dict(h='Retry once', s='Not forever.'), dict(h='A person', s='Log the failure.')]),
  ])

@@ -58,7 +58,7 @@ Q[4] = dict(
  dg=[
   dict(kind='compare', title='The same request, weak and strong', left=dict(h='Weak prompt', items=['"Make this email better"', 'No reader, goal or length', 'Claude picks the likeliest reading']),
        right=dict(h='Strong prompt', items=['Reader: a manager with two minutes', 'Goal: decide whether to approve the budget', 'Shape: three bullets: finding, risk, decision needed', 'One short example of the voice, in example tags'])),
-  dict(kind='flow', title='Escalation ladder: the prompt first, then effort, then model',
+  dict(kind='seq', title='Escalation ladder: put the four steps in order', done='Fix the prompt first. Raise effort or move up a tier only after that.',
        steps=[dict(h='Clear prompt', s='With success criteria.'), dict(h='Examples and tags', s='Three to five, in tags.'), dict(h='Raise effort', s='Within the same model.'), dict(h='Move up a tier', s='Session 3.')]),
  ])
 

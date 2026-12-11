@@ -1,5 +1,5 @@
 
-/* ================= more ways to play: compound, noise, sorter, switch, pick, disclose, matrix focus ================= */
+/* ================= more ways to play: compound, noise, sorter, switch, pick, disclose, matrix focus, seq, decide ================= */
 .cp-ctl{display:grid;gap:4px} .cp-ctl label{margin-top:6px;font-size:14.5px}
 .cp-dots{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
 .cp-d{display:inline-flex;align-items:center;gap:4px}
@@ -80,3 +80,30 @@
 .dg-mx th.mx-sel,.dg-mx td.mx-on{background:var(--lv-soft)}
 .dg-mx td.mx-off{opacity:.3}
 .mx-read{margin:8px 0 0;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+
+.sq-hint{margin:0;font-size:14px;color:var(--ink-2)}
+.sq-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sq-i{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--surface);cursor:grab;user-select:none;-webkit-user-select:none;transition:border-color .15s,background .15s}
+.sq-i:hover{border-color:var(--lv)}
+.sq-i.over{border-color:var(--lv);background:var(--lv-soft);box-shadow:0 0 0 3px var(--lv-soft)}
+.sq-i.lift{opacity:.35}
+.sq-i.ok{border-color:var(--good);background:var(--good-bg);cursor:default} .sq-i.no{border-color:var(--bad);background:var(--bad-bg)}
+.sq-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:99px;background:var(--lv-soft);color:var(--lv-ink);font-weight:800;font-size:13.5px}
+.sq-i.ok .sq-n{background:var(--good);color:var(--surface)}
+.sq-t{flex:1;min-width:0;display:grid;gap:2px} .sq-t b{font-size:15px;line-height:1.3} .sq-t small{font-size:13.5px;color:var(--ink-2);line-height:1.35}
+.sq-mv{flex:none;display:flex;gap:4px}
+.sq-b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line-2);background:var(--bg);color:var(--ink);font-size:17px;font-weight:800;cursor:pointer}
+.sq-b:hover:not(:disabled){border-color:var(--lv)} .sq-b:disabled{opacity:.35;cursor:default}
+.sq-read,.dc-read{margin:0;font-size:15px;line-height:1.5}
+
+.dc-path{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dc-path li{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;line-height:1.35;color:var(--ink-2);padding-inline-start:12px;border-inline-start:3px solid var(--line-2)}
+.dc-path b{flex:none;font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:99px;border:1.5px solid var(--lv);color:var(--lv-ink)}
+.dc-path b.no{border-color:var(--line-2);color:var(--ink)}
+.dc-box{display:grid;gap:8px;padding:14px;border-radius:var(--r);border:1.5px solid var(--line-2);background:var(--surface)}
+.dc-box.end{border-color:var(--lv);background:var(--lv-soft)}
+.dc-q{margin:0;font-family:var(--font-display);font-size:17px;line-height:1.3;font-weight:800}
+.dc-qs,.dc-es{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.dc-yn{display:flex;gap:8px;flex-wrap:wrap} .dc-yn .btn{min-width:84px;justify-content:center}
+.dc-end{margin:0;display:grid;gap:2px} .dc-end span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--lv-ink)} .dc-end b{font-family:var(--font-display);font-size:20px;line-height:1.25}
+@media (max-width:520px){ .sq-b{width:40px;height:40px} .sq-i{padding:8px} }

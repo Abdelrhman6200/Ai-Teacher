@@ -689,7 +689,37 @@ async function quest(){
   await click($$('.dg-mx tbody .mx-hb')[0]); if(!/CLI: Best fit: Scripting and SDK/.test($('.mx-read').textContent)) throw new Error('row focus: '+$('.mx-read').textContent);
   await click($$('.dg-mx tbody .mx-hb')[0]); if($('.dg-mx .mx-on')) throw new Error('a second tap clears the focus');
   await leaveDg();
-  log('interactive diagrams ok: compound 42 percent, eval noise, sorter, permission and layer switchboards, pick, skill loading, matrix focus');
+  const qf=await openDg('seq','s04'), qb=qf.item.blocks.find(b=>b.kind==='seq'), sqN=qb.steps.length, qord=()=>$$('.sq-i .sq-t b').map(e=>e.textContent), sqWant=qb.steps.map(t=>t.h);
+  if(qord().join('|')===sqWant.join('|')||qord()[0]===sqWant[0]) throw new Error('the cards should start out of order');
+  await click('[data-x="check"]'); if(!new RegExp('of '+sqN+' are in the right place').test($('.sq-read').textContent)||!$('.sq-i.no')) throw new Error('a wrong order should be marked: '+$('.sq-read').textContent);
+  if($('.sq-i.no small')) throw new Error('a misplaced card should not show its reason');
+  for(let p=0;p<sqN;p++){ let cur=qord().indexOf(sqWant[p]); while(cur>p){ await click($$('.sq-i')[cur].querySelector('[data-mv="-1"]')); cur--; } }
+  if(qord().join('|')!==sqWant.join('|')) throw new Error('the arrows should reorder the cards: '+qord().join('|'));
+  if($('.sq-i.ok')) throw new Error('moving a card clears the old marks');
+  await click('[data-x="check"]'); if(!/In order after 2 checks/.test($('.sq-read').textContent)||$$('.sq-i.ok').length!==sqN||$$('.sq-i.ok small').length!==sqN||!$('[data-x="check"]').hidden||$('.sq-b')) throw new Error('solved order: '+$('.sq-read').textContent);
+  await click('[data-x="again"]'); if($('.sq-i.ok')||$('[data-x="check"]').hidden||qord()[0]===sqWant[0]) throw new Error('start again shuffles and clears');
+  await leaveDg();
+  await openDg('seq','s11'); if($$('.sq-i').length!==6) throw new Error('the workflow has six steps to order');
+  await leaveDg();
+  const df=await openDg('decide','s10'), dbk=df.item.blocks.find(b=>b.kind==='decide'), dQ={}; dbk.nodes.forEach(n=>{ dQ[n.id]=n; });
+  const dRoute=to=>{ let out=null; (function w(id,acc){ if(out) return; if(!dQ[id]){ if(id===to) out=acc; return; } w(dQ[id].yes,acc.concat('yes')); w(dQ[id].no,acc.concat('no')); })(dbk.start,[]); return out; };
+  for(let i=0;i<dbk.cases.length;i++){
+    const c=dbk.cases[i], r=dRoute(c.to);
+    if(!new RegExp('Scenario '+(i+1)+' of '+dbk.cases.length).test($('.pk-n').textContent)||$('.pk-s').textContent!==c.t) throw new Error('decide scenario card '+i);
+    if(i===0){ const off=r[0]==='yes'?'no':'yes'; await click('[data-a="'+off+'"]'); while($('[data-a="yes"]')) await click('[data-a="yes"]');
+      if(!/belongs somewhere else\. Look again at:/.test($('.dc-read').textContent)||$('.dc-read').textContent.indexOf(dQ[dbk.start].q)<0) throw new Error('a wrong walk names the question to look at: '+$('.dc-read').textContent);
+      await click('[data-x="again"]'); if($('.dc-path li')||!$('[data-a]')) throw new Error('start again goes back to the first question'); }
+    for(const a of r){ await click('[data-a="'+a+'"]'); }
+    if($$('.dc-path li').length!==r.length||!$('.dc-box.end')||!/Yes, that is where this one belongs/.test($('.dc-read').textContent)) throw new Error('decide walk '+i+': '+$('.dc-read').textContent);
+    if(i<dbk.cases.length-1){ await click('[data-x="next"]'); if($('.dc-path li')) throw new Error('a new scenario starts at the first question'); }
+  }
+  if(!new RegExp('all '+dbk.cases.length+' scenarios: '+(dbk.cases.length-1)+' right first time').test($('.dc-read').textContent)) throw new Error('decide summary: '+$('.dc-read').textContent);
+  await click('[data-x="again"]'); if(!/Scenario 1 of/.test($('.pk-n').textContent)) throw new Error('start again after the last scenario goes back to the first');
+  await click('[data-a="yes"]'); await click('[data-x="back"]'); if($('.dc-path li')||!$('[data-a]')) throw new Error('back one undoes an answer');
+  await leaveDg();
+  await openDg('decide','s11'); if(!$('.dc-q')) throw new Error('the pattern chooser starts with a question');
+  await leaveDg();
+  log('interactive diagrams ok: compound 42 percent, eval noise, sorter, permission and layer switchboards, pick, skill loading, matrix focus, put in order, yes or no walk');
 
   // ---- learning science: a prediction before the mastery check, the surprise cue for a confident miss, a missed question that returns after three others
   await openNodeById('s01-CK'); if(!$('.predc')) throw new Error('the mastery intro should ask for a prediction');
@@ -880,6 +910,8 @@ scenes.play_compound=async()=>{ await openDg('compound','s15'); setv($('.dg-x-co
 scenes.play_noise=async()=>{ await openDg('noise','s19'); await click('[data-xs="3"]'); await click('[data-x="rerun"]'); };
 scenes.play_sorter=async()=>{ const f=await openDg('sorter','s13'); const c=f.item.blocks.find(b=>b.kind==='sorter').cards[0]; await click($$('.so-card').find(e=>e.textContent===c.t)); await click('.so-bk[data-to="1"]'); };
 scenes.play_switch=async()=>{ await openDg('switch','s22'); await click('[data-xs="2"]'); };
+scenes.play_seq=async()=>{ await openDg('seq','s11'); await click('[data-x="check"]'); };
+scenes.play_decide=async()=>{ await openDg('decide','s10'); await click('[data-a="no"]'); };
 scenes.play_pick=async()=>{ await openDg('pick','s02'); await click($$('.pk-k')[0]); await click($$('.pk-k')[2]); };
 scenes.play_disclose=async()=>{ await openDg('disclose','s09'); await click('[data-xs="2"]'); };
 scenes.play_matrix=async()=>{ await openDg('matrix','s02','.dg-mx'); await click($$('.dg-mx thead .mx-hb')[0]); };

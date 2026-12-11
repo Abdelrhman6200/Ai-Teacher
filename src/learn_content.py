@@ -14,7 +14,7 @@ def load():
             Q[k] = v
     return Q
 
-KINDS = {'flow', 'loop', 'stack', 'compare', 'bars', 'tree', 'quad', 'tokens', 'window', 'cache', 'curve', 'cost', 'trifecta', 'scene', 'compound', 'noise', 'sorter', 'switch', 'pick', 'disclose'}
+KINDS = {'flow', 'loop', 'stack', 'compare', 'bars', 'tree', 'quad', 'tokens', 'window', 'cache', 'curve', 'cost', 'trifecta', 'scene', 'compound', 'noise', 'sorter', 'switch', 'pick', 'disclose', 'seq', 'decide'}
 
 def validate(Q, outcome_counts):
     """outcome_counts: {session_number: number_of_outcomes}"""
@@ -46,6 +46,8 @@ def validate(Q, outcome_counts):
         if not (1 <= len(q['dg']) <= 4): errs.append('S%d: diagram count' % s)
         for d in q['dg']:
             if d['kind'] not in KINDS: errs.append('S%d: diagram kind %s' % (s, d['kind']))
+            elif d['kind'] in ('seq', 'decide'):
+                import sys; sys.path.insert(0, HERE); import field; field._dg(s, d, errs)
     return errs
 
 if __name__ == '__main__':

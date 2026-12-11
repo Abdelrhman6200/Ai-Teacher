@@ -1,6 +1,6 @@
 
 /* ================= more ways to play with an idea =================
-   Slide (compound, noise), sort (sorter), switch (switch), choose (pick), click (matrix focus) and load (disclose).
+   Slide (compound, noise), sort (sorter), switch (switch), choose (pick), click (matrix focus), load (disclose), put in order (seq) and walk a yes or no path (decide).
    Each is a small model the learner changes and watches. Numbers are maths or are labelled illustrative. They sit inside the same figure as the others,
    so Replay resets them and reduced motion shows the end state at once. */
 var PLAYH={}, PLAYB={};
@@ -210,6 +210,106 @@ PLAYB.disclose=function(x,b){
   $$('[data-xs]',x).forEach(function(bt){ bt.onclick=function(){ cur=+bt.getAttribute('data-xs'); $$('[data-xs]',x).forEach(function(o){ o.setAttribute('aria-pressed',o===bt?'true':'false'); }); paint(); }; });
   x._replay=function(){ cur=0; $$('[data-xs]',x).forEach(function(o,i){ o.setAttribute('aria-pressed',i===0?'true':'false'); }); paint(); };
   paint();
+};
+
+/* ---- seq: put the steps in order. Drag a card, or use its arrows. The reason for each step shows once it sits in the right place ---- */
+PLAYH.seq=function(b,id){
+  return '<p class="sq-hint">Drag the cards into order, or move each one with its arrows. Then check.</p><ol class="sq-list" aria-label="Steps to put in order"></ol>'
+    +'<p class="sq-read" role="status" aria-live="polite"></p><div class="x-ctl"><button class="btn small" type="button" data-x="check">'+ic('check')+'Check order</button><button class="btn ghost small" type="button" data-x="again">'+ic('refresh')+'Start again</button></div>';
+};
+PLAYB.seq=function(x,b){
+  var steps=b.steps, n=steps.length, ord, tries, shown, done;
+  var list=$('.sq-list',x), read=$('.sq-read',x), ck=$('[data-x="check"]',x);
+  function shuffle(){
+    var a=steps.map(function(s,i){ return i; });
+    for(var k=0;k<20;k++){ for(var i=n-1;i>0;i--){ var j=plRand(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } if(a[0]!==0&&a.some(function(v,i){ return v!==i; })) break; }
+    return a;
+  }
+  function reset(){ ord=shuffle(); tries=0; shown={}; done=false; ck.hidden=false; read.textContent='The first card should be the first step.'; paint(); }
+  function paint(focus){
+    list.innerHTML=ord.map(function(si,pos){
+      var s=steps[si], ok=shown[pos]===si, no=shown['x'+pos]===si;
+      return '<li class="sq-i'+(ok?' ok':'')+(no?' no':'')+'" data-p="'+pos+'"><span class="sq-n">'+(pos+1)+'</span><span class="sq-t"><b>'+esc(s.h)+'</b>'+(ok&&s.s?'<small>'+esc(s.s)+'</small>':'')+'</span>'
+        +(done?'':'<span class="sq-mv"><button type="button" class="sq-b" data-mv="-1" aria-label="Move '+esc(s.h)+' up"'+(pos===0?' disabled':'')+'>&#8593;</button><button type="button" class="sq-b" data-mv="1" aria-label="Move '+esc(s.h)+' down"'+(pos===n-1?' disabled':'')+'>&#8595;</button></span>')+'</li>';
+    }).join('');
+    $$('.sq-i',list).forEach(bindItem);
+    if(focus){ var f=$('.sq-i[data-p="'+focus[0]+'"] [data-mv="'+focus[1]+'"]:not([disabled])',list)||$('.sq-i[data-p="'+focus[0]+'"] .sq-b:not([disabled])',list); if(f) f.focus(); }
+  }
+  function move(from,to){
+    if(to<0||to>=n||to===from||done) return;
+    var v=ord.splice(from,1)[0]; ord.splice(to,0,v); shown={};
+    read.textContent=steps[v].h+' is now step '+(to+1)+' of '+n+'.';
+  }
+  function bindItem(li){
+    var pos=+li.getAttribute('data-p');
+    $$('.sq-b',li).forEach(function(bt){ bt.onclick=function(){ var d=+bt.getAttribute('data-mv'); move(pos,pos+d); paint([pos+d,d]); }; });
+    li.onpointerdown=function(e){
+      if(done||e.pointerType==='touch'||e.button>0||(e.target.closest&&e.target.closest('button'))) return;
+      var sx=e.clientX, sy=e.clientY, ghost=null;
+      function target(ev){ var u=document.elementFromPoint(ev.clientX,ev.clientY), it=u&&u.closest&&u.closest('.sq-i'); return it&&list.contains(it)?+it.getAttribute('data-p'):-1; }
+      function mv(ev){
+        if(!ghost&&Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>6){ ghost=document.createElement('div'); ghost.className='so-ghost'; ghost.textContent=steps[ord[pos]].h; document.body.appendChild(ghost); li.classList.add('lift'); }
+        if(ghost){ ev.preventDefault(); ghost.style.left=ev.clientX+'px'; ghost.style.top=ev.clientY+'px'; var over=target(ev); $$('.sq-i',list).forEach(function(o){ o.classList.toggle('over',+o.getAttribute('data-p')===over&&over!==pos); }); }
+      }
+      function up(ev){
+        document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up);
+        if(ghost){ ghost.parentNode.removeChild(ghost); var t=target(ev); li.classList.remove('lift'); if(t>=0&&t!==pos) move(pos,t); paint(); }
+      }
+      document.addEventListener('pointermove',mv); document.addEventListener('pointerup',up);
+    };
+  }
+  ck.onclick=function(){
+    if(done) return; tries++; var right=0; shown={};
+    ord.forEach(function(si,pos){ if(si===pos){ shown[pos]=si; right++; } else shown['x'+pos]=si; });
+    if(right===n){ done=true; ck.hidden=true; read.textContent='In order'+(tries===1?' on the first check.':' after '+tries+' checks.')+(b.done?' '+b.done:''); }
+    else read.textContent=right+' of '+n+' are in the right place. The ticked ones show why they sit there. Move the others and check again.';
+    paint();
+  };
+  $('[data-x="again"]',x).onclick=reset; x._replay=reset;
+  reset();
+};
+
+/* ---- decide: one yes or no question at a time, walking a path to an answer ---- */
+PLAYH.decide=function(b,id){
+  return (b.cases?'<div class="pk-card dc-case"><span class="pk-n"></span><b class="pk-s"></b></div>':'')
+    +'<ol class="dc-path" aria-label="Your answers so far"></ol><div class="dc-box"></div>'
+    +'<p class="dc-read" role="status" aria-live="polite"></p><div class="x-ctl"><button class="btn ghost small" type="button" data-x="back">'+ic('back')+'Back one</button>'
+    +(b.cases?'<button class="btn small" type="button" data-x="next" hidden>Next scenario'+ic('arrow')+'</button>':'')+'<button class="btn ghost small" type="button" data-x="again">'+ic('refresh')+'Start again</button></div>';
+};
+PLAYB.decide=function(x,b){
+  var Q={}, E={}, path, at, ci=0, first=0, slip;
+  b.nodes.forEach(function(nd){ Q[nd.id]=nd; }); b.ends.forEach(function(e){ E[e.id]=e; });
+  var box=$('.dc-box',x), pth=$('.dc-path',x), read=$('.dc-read',x), bk=$('[data-x="back"]',x), nx=$('[data-x="next"]',x), ag=$('[data-x="again"]',x);
+  function route(to){ var out=null; (function walk(id,acc){ if(out) return; if(E[id]){ if(id===to) out=acc; return; } var q=Q[id]; walk(q.yes,acc.concat([[id,'yes']])); walk(q.no,acc.concat([[id,'no']])); })(b.start,[]); return out||[]; }
+  function paint(){
+    pth.innerHTML=path.map(function(p){ return '<li><span>'+esc(Q[p[0]].q)+'</span><b class="'+p[1]+'">'+(p[1]==='yes'?'Yes':'No')+'</b></li>'; }).join('');
+    pth.hidden=!path.length; bk.hidden=!path.length;
+    if(Q[at]){
+      var q=Q[at];
+      box.className='dc-box q';
+      box.innerHTML='<p class="dc-q">'+esc(q.q)+'</p>'+(q.s?'<p class="dc-qs">'+esc(q.s)+'</p>':'')+'<div class="dc-yn"><button type="button" class="btn small" data-a="yes">Yes</button><button type="button" class="btn ghost small" data-a="no">No</button></div>';
+      $$('[data-a]',box).forEach(function(bt){ bt.onclick=function(){ var a=bt.getAttribute('data-a'); path.push([at,a]); at=q[a]; land(true); }; });
+    } else {
+      var e=E[at]; box.className='dc-box end';
+      box.innerHTML='<p class="dc-end"><span>Where it lands</span><b>'+esc(e.h)+'</b></p>'+(e.s?'<p class="dc-es">'+esc(e.s)+'</p>':'');
+    }
+  }
+  function land(moved){
+    paint();
+    if(Q[at]){ read.textContent=path.length?(b.cases?'Next question.':'Next question. Answer it for the job you have in mind.'):(b.cases?'Answer each question for this scenario.':'Answer each question for the job you have in mind.'); if(moved){ var y=$('[data-a="yes"]',box); if(y) y.focus(); } return; }
+    if(!b.cases){ read.textContent='That is where this path ends. Go back one step to try the other answer.'; return; }
+    var c=b.cases[ci];
+    if(c.to===at){ if(!slip) first++; read.textContent='Yes, that is where this one belongs.'+(c.why?' '+c.why:''); bk.hidden=true;
+      if(ci<b.cases.length-1) nx.hidden=false; else read.textContent+=' That is all '+b.cases.length+' scenarios: '+first+' right first time.'; }
+    else { slip=true; var r=route(c.to), wrong=null; for(var i=0;i<r.length;i++){ if(!path[i]||path[i][0]!==r[i][0]||path[i][1]!==r[i][1]){ wrong=r[i]; break; } }
+      read.textContent='This scenario belongs somewhere else.'+(wrong?' Look again at: '+Q[wrong[0]].q:'')+' Go back one step, or start again.'; }
+  }
+  function show(){ path=[]; at=b.start; if(b.cases){ var c=b.cases[ci]; nx.hidden=true; $('.pk-n',x).textContent='Scenario '+(ci+1)+' of '+b.cases.length; $('.pk-s',x).textContent=c.t; } land(false); }
+  bk.onclick=function(){ if(!path.length) return; at=path.pop()[0]; if(nx) nx.hidden=true; land(true); };
+  if(nx) nx.onclick=function(){ ci++; slip=false; show(); };
+  function again(){ ci=0; first=0; slip=false; show(); }
+  ag.onclick=function(){ if(b.cases&&ci===b.cases.length-1&&b.cases[ci].to===at) again(); else show(); };
+  x._replay=again; again();
 };
 
 /* ---- matrix: tap a row or a column heading to focus on it ---- */

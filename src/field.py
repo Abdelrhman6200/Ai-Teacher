@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import refs as RF
 
-DG_KINDS = {'flow', 'loop', 'stack', 'compare', 'bars', 'tree', 'quad', 'swim', 'rings', 'delta', 'matrix', 'ladder', 'timeline', 'tokens', 'window', 'cache', 'curve', 'cost', 'trifecta', 'scene', 'compound', 'noise', 'sorter', 'switch', 'pick', 'disclose'}
+DG_KINDS = {'flow', 'loop', 'stack', 'compare', 'bars', 'tree', 'quad', 'swim', 'rings', 'delta', 'matrix', 'ladder', 'timeline', 'tokens', 'window', 'cache', 'curve', 'cost', 'trifecta', 'scene', 'compound', 'noise', 'sorter', 'switch', 'pick', 'disclose', 'seq', 'decide'}
 
 
 def _load(name):
@@ -32,7 +32,7 @@ def _dg(n, v, errs):
     if k not in DG_KINDS: errs.append('S%d: diagram kind %s' % (n, k)); return
     need = {'swim': ('lanes', 'msgs'), 'rings': ('layers',), 'delta': ('rows',), 'matrix': ('cols', 'rows'), 'ladder': ('steps',), 'timeline': ('events',),
             'flow': ('steps',), 'loop': ('steps',), 'stack': ('parts',), 'compare': ('left', 'right'), 'bars': ('rows',), 'tree': ('root', 'kids'), 'quad': ('cells',),
-            'tokens': ('prompt', 'variants'), 'window': ('fixed', 'turn'), 'cache': ('blocks', 'scenarios'), 'curve': ('title',), 'cost': ('models',), 'trifecta': ('legs', 'presets'), 'scene': ('nodes', 'steps'), 'compound': ('p', 'n'), 'noise': ('a', 'b'), 'sorter': ('buckets', 'cards'), 'switch': ('controls', 'tests'), 'pick': ('root', 'kids', 'cases'), 'disclose': ('layers', 'tasks')}[k]
+            'tokens': ('prompt', 'variants'), 'window': ('fixed', 'turn'), 'cache': ('blocks', 'scenarios'), 'curve': ('title',), 'cost': ('models',), 'trifecta': ('legs', 'presets'), 'scene': ('nodes', 'steps'), 'compound': ('p', 'n'), 'noise': ('a', 'b'), 'sorter': ('buckets', 'cards'), 'switch': ('controls', 'tests'), 'pick': ('root', 'kids', 'cases'), 'disclose': ('layers', 'tasks'), 'seq': ('steps',), 'decide': ('start', 'nodes', 'ends')}[k]
     for f in need:
         if not v.get(f): errs.append('S%d: %s diagram missing %s' % (n, k, f))
     if k == 'swim':
@@ -49,6 +49,25 @@ def _dg(n, v, errs):
     if k == 'pick':
         for c in v['cases']:
             if not 0 <= c['to'] < len(v['kids']): errs.append('S%d: pick scenario %s points at no option' % (n, c['t']))
+    if k == 'seq':
+        if not 3 <= len(v['steps']) <= 8: errs.append('S%d: seq needs 3 to 8 steps' % n)
+        for st in v['steps']:
+            if not st.get('h'): errs.append('S%d: seq step without a name' % n)
+    if k == 'decide':
+        qs = {q['id']: q for q in v['nodes']}; es = {e['id'] for e in v['ends']}
+        if len(qs) != len(v['nodes']) or len(es) != len(v['ends']) or set(qs) & es: errs.append('S%d: decide ids must be unique' % n)
+        if v['start'] not in qs: errs.append('S%d: decide start is not a question' % n)
+        seen = set()
+        def walk(i, trail):
+            if i in trail: errs.append('S%d: decide loops at %s' % (n, i)); return
+            seen.add(i)
+            if i in es: return
+            if i not in qs: errs.append('S%d: decide points at unknown %s' % (n, i)); return
+            for a in ('yes', 'no'): walk(qs[i].get(a), trail | {i})
+        if v['start'] in qs: walk(v['start'], frozenset())
+        if seen != set(qs) | es: errs.append('S%d: decide has parts no path reaches: %s' % (n, sorted((set(qs) | es) - seen)))
+        for c in v.get('cases', []):
+            if c['to'] not in es: errs.append('S%d: decide scenario %s points at no answer' % (n, c['t']))
     if k == 'switch':
         ids = {c['id'] for c in v['controls']}
         for t in v['tests']:
