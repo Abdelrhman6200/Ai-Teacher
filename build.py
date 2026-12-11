@@ -20,6 +20,7 @@ head = '''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zero to 100 Practice</title>
+<meta name="claude:search" content="A practice app for a 24-session course on Claude and AI, from first prompts to expert work. Learners play short lessons, questions, missions and interactive diagrams, earn points, review on a schedule and hand in gate tasks for an instructor to grade. It looks like a game-style learning app with a trail of sessions, in the spirit of language-learning apps.">
 <link rel="icon" href="''' + ICON + '''">
 <style>
 @font-face{font-family:'Outfit';font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,''' + b64('fonts', 'outfit.woff2') + ''') format('woff2')}
